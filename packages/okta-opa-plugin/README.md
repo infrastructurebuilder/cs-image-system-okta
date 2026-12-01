@@ -15,12 +15,14 @@ lifecycle keeps beside each group's user policy through the OPA API.
 
 ## Installing
 
-An operator installs the plugin through the system's own extra, beside the
-extras of the tree's runtimes:
-
-```sh
-uv tool install 'cs-image-system[okta]'
-```
+An operator installs the plugin through the system's own `okta` extra,
+beside the extras of the tree's runtimes, by the one install form the
+system's operations guide gives:
+[OPERATIONS.md, "Installing a release"](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md#installing-a-release).
+It is not written out here because until 1.0 every release of the
+system after 0.1.12, and of this plugin after 0.2.1, is on TestPyPI
+alone: the bare `uv tool install 'cs-image-system[okta]'` reads PyPI
+and installs 0.1.12, with the plugin as it was before it moved here.
 
 The plugin is released from its own repository,
 [infrastructurebuilder/cs-image-system-okta](https://github.com/infrastructurebuilder/cs-image-system-okta),

@@ -17,6 +17,15 @@ default:
 init:
 	uv sync --locked --all-extras
 
+# Move the lock, on purpose, to the newest releases the ranges allow (the SDK, the
+# system's `.dev` line, every third-party name) and sync to it. `just test` is only
+# as new as the lock; `full-test`'s high-end leg says when the lock is behind. Run it
+# then, or at each release of the SDK or the system, then `just test`; if the golden
+# moves, `just golden-regen` and read every rewritten file
+lock-upgrade:
+	uv lock --upgrade
+	uv sync --locked --all-extras
+
 # The plugin's wheel and sdist, in dist/
 build:
 	uv build --all-packages
@@ -27,8 +36,9 @@ build:
 test: lint typecheck surface-check pytest
 
 # `test`, then the legs that need more than the process: the low end of the SDK
-# ranges, and the `standard-aws` starter rendered, validated and dry-run with the
-# system and the AWS family from the index (scripts/full-test-legs says each leg)
+# ranges; the high end, resolved afresh in a scratch copy (never writing uv.lock);
+# and the `standard-aws` starter rendered, validated and dry-run with the system and
+# the AWS family from the index (scripts/full-test-legs says each leg)
 full-test: test
 	uv run --no-sync python scripts/full-test-legs
 

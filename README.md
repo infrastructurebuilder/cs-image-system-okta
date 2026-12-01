@@ -24,18 +24,18 @@ and the Terraform libraries) by range, never on an exact release.
 ## Installing
 
 An operator installs the plugin through the system's own `okta` extra,
-beside the extras of the tree's runtimes:
-
-```sh
-uv tool install 'cs-image-system[okta]'
-```
+beside the extras of the tree's runtimes, by the one install form the
+system's operations guide gives:
+[OPERATIONS.md, "Installing a release"](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md#installing-a-release).
+It is not written out here because until 1.0 every release of the
+system after 0.1.12, and of this plugin after 0.2.1, is on TestPyPI
+alone: the bare `uv tool install 'cs-image-system[okta]'` reads PyPI
+and installs 0.1.12, with the plugin as it was before it moved here.
 
 In the system's tree the extra names the plugin by a range on its
 releases; each release of the system pins it exactly, at the plugin's
 newest TestPyPI release inside that range, so a new release of the
-plugin reaches an install with the system's next release. The system's
-operations guide states the install once, with every provider's extra:
-[OPERATIONS.md, "Installing a release"](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md#installing-a-release).
+plugin reaches an install with the system's next release.
 
 ## Building and testing
 
@@ -43,9 +43,10 @@ The [`Justfile`](Justfile) is the one entry point; `just --list` names
 every target.
 
 ```sh
-just init         # once, idempotent: the environment exactly as uv.lock has it
-just test         # lint, the type check, the surface check, the plugin's own tests, the instance tests and the golden
-just full-test    # `test`, then the low end of the SDK ranges and the standard-aws starter rendered, validated and dry-run
+just init          # once, idempotent: the environment exactly as uv.lock has it
+just test          # lint, the type check, the surface check, the plugin's own tests, the instance tests and the golden
+just full-test     # `test`, then both ends of the ranges and the standard-aws starter rendered, validated and dry-run
+just lock-upgrade  # move uv.lock to the newest releases the ranges allow, and sync to it
 ```
 
 Everything of the system the plugin needs comes from the package index
@@ -53,6 +54,16 @@ by range. The SDK comes as the plugin's own dependencies. The command line,
 its test kit and the core plugins the fixture declares make up the
 workspace's `dev` group ([pyproject.toml](pyproject.toml)). Nothing here
 reads another repository's checkout.
+
+`just test` runs against `uv.lock`, so a run is the same on every
+machine, but it is only as new as the lock. `just full-test` tests both
+ends of the ranges without writing the lock: the low end at the oldest
+releases they allow, and the high end in a scratch copy resolved afresh
+to the newest, the system's `.dev` releases on TestPyPI among them. The
+high end also says which of the system's names the lock is behind. Run
+`just lock-upgrade` when it does, and at each release of the SDK or the
+system; then `just test`, and if the golden moves, `just golden-regen`
+and read every rewritten file.
 
 The tests run under the test kit's strict session: a run that collects
 nothing or skips anything fails. The plugin's own tests
