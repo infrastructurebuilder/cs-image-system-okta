@@ -5,8 +5,10 @@
 # The workspace of the Okta identity plugin for cs-image-system: one
 # distribution, cs-image-system-okta-opa-plugin, released from here on its own
 # line from 0.2.0 (`just release`). This root is never built or published; an
-# operator installs the plugin through the system's own extra,
-# `uv tool install 'cs-image-system[okta]'`.
+# operator installs the plugin through the system's own `okta` extra, by the
+# install form of the system's operations guide (cs-image-system-3's
+# docs/OPERATIONS.md, "Installing a release"), never the bare
+# `uv tool install 'cs-image-system[okta]'`, which reads PyPI and installs 0.1.12.
 #
 # Everything of the system the plugin needs comes from the package index, by
 # range: the contract, the kit and the Terraform libraries (the plugin's
@@ -28,14 +30,19 @@ dependencies = []
 dev = [
     "cs-image-system-okta-opa-plugin[test]",
     # the instance suite (tests/instance): the command line and its test kit, and the core plugins
-    # its fixture declares, from the index, by the range of the system's line
-    "cs-image-system-system[testing]>=0.1.11,<0.2",
-    "cs-image-system-packer-plugin>=0.1.11,<0.2",
-    "cs-image-system-ansible-plugin>=0.1.11,<0.2",
-    "cs-image-system-bash-mod-plugin>=0.1.11,<0.2",
-    "cs-image-system-default-os-plugin>=0.1.11,<0.2",
-    "cs-image-system-local-state-plugin>=0.1.11,<0.2",
-    "cs-image-system-posix-identity-plugin>=0.1.11,<0.2",
+    # its fixture declares, from the index, by the range of the system's line. The floor is the
+    # line's first release that takes the plugin from the index, 0.1.13.dev1: until 1.0 the
+    # system's releases are `.dev` ones on TestPyPI (cs-image-system-3 specification 013), and a
+    # `.dev` floor is what admits them, for these names alone (every third-party name stays on
+    # its final releases); without it uv prefers 0.1.12, the last final, with the SDK it pins
+    # exactly, and reaches the `.dev` line only as a fallback when that conflicts
+    "cs-image-system-system[testing]>=0.1.13.dev1,<0.2",
+    "cs-image-system-packer-plugin>=0.1.13.dev1,<0.2",
+    "cs-image-system-ansible-plugin>=0.1.13.dev1,<0.2",
+    "cs-image-system-bash-mod-plugin>=0.1.13.dev1,<0.2",
+    "cs-image-system-default-os-plugin>=0.1.13.dev1,<0.2",
+    "cs-image-system-local-state-plugin>=0.1.13.dev1,<0.2",
+    "cs-image-system-posix-identity-plugin>=0.1.13.dev1,<0.2",
     "pytest>=8.3",
     "ruff>=0.15",
     "pyright>=1.1.390",
@@ -43,18 +50,18 @@ dev = [
     "bump-my-version>=1.2",
 ]
 # the one place the AWS family is named: the instance suite's machines run on it
-# (it may change; tests/test_aws_only_in_instance.py holds it here)
+# (it may change; tests/test_aws_only_in_instance.py holds it here), with the `.dev` floor above
 instance = [
-    "cs-image-system-aws-runtime-plugin>=0.1.11,<0.3",
-    "cs-image-system-tf-ebs-instance-plugin>=0.1.11,<0.3",
-    "cs-image-system-tf-s3-state-plugin>=0.1.11,<0.3",
+    "cs-image-system-aws-runtime-plugin>=0.1.13.dev1,<0.3",
+    "cs-image-system-tf-ebs-instance-plugin>=0.1.13.dev1,<0.3",
+    "cs-image-system-tf-s3-state-plugin>=0.1.13.dev1,<0.3",
 ]
 
 # the names of the system reached only through another (`cs-image-system-system` takes the
 # engine), named here so the TestPyPI source under [tool.uv.sources] applies to them too;
-# by the range of the system's line, and never installed for themselves
+# by the range of the system's line (its `.dev` floor as above), and never installed for themselves
 index-pins = [
-    "cs-image-system-engine>=0.1.11,<0.2",
+    "cs-image-system-engine>=0.1.13.dev1,<0.2",
 ]
 
 [tool.uv]

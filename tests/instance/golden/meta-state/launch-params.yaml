@@ -14,7 +14,7 @@ instances:
     mounts: []
     run: 2026_08_26t12_00_00
     session: ssm
-    user_data_sha256: 6b08b82f63b05c57d94e8f37a07f3ae29d0683a729f3849ac7c2453bc66b0163
+    user_data_sha256: 36114c1cf5c97dbd48b70a8f3234a1c03f68fdf67505432efe0b8ff50800e5f1
   test2:
     build: unbound
     enrollment:
@@ -38,4 +38,4 @@ instances:
       type: ebs
     run: 2026_08_26t12_00_00
     session: ssm
-    user_data_sha256: be2d504a9377048bcb743ef83a2816a1328b174ede526a140a65aaeb32ef2919
+    user_data_sha256: 8c0c7b98b21e748ba70f7516b1bc35afd03f9ea71166c5716a0919ddfe417d2f

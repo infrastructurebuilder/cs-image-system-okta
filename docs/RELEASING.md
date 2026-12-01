@@ -25,8 +25,11 @@ one: `scripts/release` gives up its refusal of `pypi` (`Declined`);
 `.github/workflows/publish.yml` gains a `pypi` job after its
 `testpypi` job, in the `pypi` environment; and the system's names go
 back to PyPI, the `testpypi` sources in `pyproject.toml`'s
-`[tool.uv.sources]` and the `index-pins` group removed, then
-`uv lock` (`tests/tooling/test_index_pins.py` goes with them). The
+`[tool.uv.sources]` and the `index-pins` group removed, and the
+`.dev` floors (`>=0.1.13.dev1`) of the system's names in its `dev`
+and `instance` groups, with the comment that explains them, put back
+to the line's final releases, then `uv lock`
+(`tests/tooling/test_index_pins.py` goes with them). The
 system's operations guide says the same for all three repositories
 ([OPERATIONS.md, "Releasing until 1.0"](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md#releasing-until-10)).
 
@@ -163,7 +166,11 @@ To release a fork under a name of its own:
    - The system's `okta` extra (`cs-image-system[okta]`) installs the
      upstream plugin by its name. A fork's plugin is installed by its own
      name instead, for example
-     `uv tool install cs-image-system --with <your-name>`.
+     `uv tool install cs-image-system --with <your-name>`, with the
+     index options and version pin of the system's one install form
+     ([OPERATIONS.md, "Installing a release"](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md#installing-a-release)):
+     until 1.0 every release of the system after 0.1.12 is on TestPyPI
+     alone, and the line as it stands installs 0.1.12 from PyPI.
 2. **Point the workflow at the fork**: change the repository named in the
    `if:` line of `.github/workflows/publish.yml` to `<you>/<your-repo>`.
 3. **Register a pending publisher on each index.** A project that does not

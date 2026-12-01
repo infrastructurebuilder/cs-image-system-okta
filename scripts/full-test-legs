@@ -10,8 +10,18 @@ The low end of the SDK ranges: a fresh environment holding the plugin
 (from this checkout, with its test extra) and everything else
 at the OLDEST release the declared ranges allow (`uv pip install
 --resolution lowest-direct`), from the index; then the plugin's own tests
-and surface self-check under the strict session. `just test` is the high
-end: the lock resolves the newest releases the ranges allow.
+and surface self-check under the strict session.
+
+The high end of the ranges: a copy of this checkout without its uv.lock,
+resolved afresh to the NEWEST releases the ranges allow (`uv lock
+--refresh` in the copy: the SDK, the system's `.dev` line, which
+pyproject.toml's floors admit, and every third-party name), synced into
+the copy's own environment; then the type check, the surface check and
+every test with the golden, as `just test` runs them. The checkout's
+uv.lock is never written. `just test` runs against that lock, so a run
+is the same on every machine but only as new as the lock; this leg says
+which of the system's names the lock is behind, and `just lock-upgrade`
+moves it.
 
 The `standard-aws` starter, whose groups are the plugin's: rendered by the
 installed system's `init-config`, validated and dry-run through every
@@ -21,13 +31,17 @@ family from the index (tests/instance/starter, never part of `just test`).
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ("okta-opa-plugin",)
+# what the high end's copy leaves behind: the environment, the lock, and what is built or cached
+NOT_COPIED = shutil.ignore_patterns(".git", ".venv", "dist", ".pytest_cache", ".ruff_cache", "__pycache__", "uv.lock")
 
 
 def say(line: str) -> None:
@@ -55,6 +69,32 @@ def low_end() -> bool:
                     "--rootdir", str(ROOT), *tests], env=env, cwd=ROOT) == 0
 
 
+def system_versions(lock: Path) -> dict[str, str]:
+    """The system's names in a lock and the release each is locked at."""
+    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+    return {p["name"]: p["version"] for p in packages if p["name"].startswith("cs-image-system-") and "version" in p}
+
+
+def high_end() -> bool:
+    with tempfile.TemporaryDirectory(prefix="csis-okta-high-") as td:
+        copy = Path(td) / "workspace"
+        shutil.copytree(ROOT, copy, ignore=NOT_COPIED)
+        env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")}
+        if run(["uv", "lock", "--refresh"], env=env, cwd=copy):
+            return False
+        if run(["uv", "sync", "--locked", "--all-extras"], env=env, cwd=copy):
+            return False
+        newest, locked = system_versions(copy / "uv.lock"), system_versions(ROOT / "uv.lock")
+        behind = sorted(f"{n} {locked.get(n, 'absent')} -> {v}" for n, v in newest.items() if locked.get(n) != v)
+        say("uv.lock holds the newest releases the ranges allow" if not behind else
+            "uv.lock is behind the newest releases (`just lock-upgrade` moves it): " + "; ".join(behind))
+        checks = [["uv", "run", "--no-sync", "pyright"]]
+        checks += [["uv", "run", "--no-sync", "python", "-m", "cs_image_system.base.surface", "check",
+                    f"packages/{p}/src"] for p in PACKAGES]
+        checks.append(["uv", "run", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider"])
+        return all([run(cmd, env=env, cwd=copy) == 0 for cmd in checks])
+
+
 def standard_aws() -> bool:
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
     return run(["uv", "run", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider",
@@ -62,6 +102,8 @@ def standard_aws() -> bool:
 
 
 LEGS = (("the low end of the SDK ranges: the plugin's own tests and self-check", low_end),
+        ("the high end of the ranges, resolved afresh: the type check, the self-check, every test and the golden",
+         high_end),
         ("the standard-aws starter rendered, validated and dry-run", standard_aws))
 
 
