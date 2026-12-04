@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Drafted, 2026-12-04; planned the same day ([plan.md](plan.md))
+**Status**: Drafted, 2026-12-04; planned the same day ([plan.md](plan.md)); tasks ready the same day ([tasks.md](tasks.md), 22 tasks)
 
 **Input**: User description: "specify the installable rule in the Google Cloud and Okta repositories" (the operator, 2026-12-04, then "B": a specification in each family's own repository). The rule comes from cs-image-system's specification 015 and the operator's reminder of 2026-12-02 in that repository's `REMINDERS.md` ("After specification 015"): apply it wherever a family's code asks TestPyPI for a release just published, its CI, its release recipe and its take of the system, with the same `uv` resolve where cs-image-system's `index-knows` cannot be reached. The Google Cloud family's repository applies the same rule in its specification 001, written the same day. (This takes the number 002; the specification of names on a machine and Okta's ids, which cs-image-system's reminders called "the Okta repository's specification 002", becomes 003.)
 
