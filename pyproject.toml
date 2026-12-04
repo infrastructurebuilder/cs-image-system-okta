@@ -50,11 +50,14 @@ dev = [
     "bump-my-version>=1.2",
 ]
 # the one place the AWS family is named: the instance suite's machines run on it
-# (it may change; tests/test_aws_only_in_instance.py holds it here), with the `.dev` floor above
+# (it may change; tests/test_aws_only_in_instance.py holds it here), with the `.dev` floor above;
+# the tofu and state plugins' floor is 0.1.17.dev1, their first release under these names
+# (cs-image-system-3 specification 016, 2026-12-04: formerly
+# cs-image-system-tf-ebs-instance-plugin and cs-image-system-tf-s3-state-plugin)
 instance = [
     "cs-image-system-aws-runtime-plugin>=0.1.13.dev1,<0.3",
-    "cs-image-system-tf-ebs-instance-plugin>=0.1.13.dev1,<0.3",
-    "cs-image-system-tf-s3-state-plugin>=0.1.13.dev1,<0.3",
+    "cs-image-system-aws-tofu-ebs-instance-plugin>=0.1.17.dev1,<0.3",
+    "cs-image-system-aws-state-plugin>=0.1.17.dev1,<0.3",
 ]
 
 # the names of the system reached only through another (`cs-image-system-system` takes the
@@ -80,6 +83,8 @@ cs-image-system-okta-opa-plugin = { workspace = true }
 # alone, so a name reached only through another is named in the `index-pins` group.
 cs-image-system-ansible-plugin = { index = "testpypi" }
 cs-image-system-aws-runtime-plugin = { index = "testpypi" }
+cs-image-system-aws-state-plugin = { index = "testpypi" }
+cs-image-system-aws-tofu-ebs-instance-plugin = { index = "testpypi" }
 cs-image-system-base = { index = "testpypi" }
 cs-image-system-bash-mod-plugin = { index = "testpypi" }
 cs-image-system-contract = { index = "testpypi" }
@@ -90,8 +95,6 @@ cs-image-system-local-state-plugin = { index = "testpypi" }
 cs-image-system-packer-plugin = { index = "testpypi" }
 cs-image-system-posix-identity-plugin = { index = "testpypi" }
 cs-image-system-system = { index = "testpypi" }
-cs-image-system-tf-ebs-instance-plugin = { index = "testpypi" }
-cs-image-system-tf-s3-state-plugin = { index = "testpypi" }
 cs-image-system-tofu-roots = { index = "testpypi" }
 
 # The indexes: `testpypi` serves the system's names above and takes every release

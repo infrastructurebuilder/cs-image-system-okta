@@ -16,10 +16,10 @@ import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-AWS_MODULES = ("cs_image_system.aws_runtime", "cs_image_system.tf_ebs_instance_plugin",
-               "cs_image_system.tf_s3_state_plugin")
-AWS_DISTRIBUTIONS = ("cs-image-system-aws-runtime-plugin", "cs-image-system-tf-ebs-instance-plugin",
-                     "cs-image-system-tf-s3-state-plugin")
+AWS_MODULES = ("cs_image_system.aws_runtime", "cs_image_system.aws_tofu_ebs_instance_plugin",
+               "cs_image_system.aws_state_plugin")
+AWS_DISTRIBUTIONS = ("cs-image-system-aws-runtime-plugin", "cs-image-system-aws-tofu-ebs-instance-plugin",
+                     "cs-image-system-aws-state-plugin")
 IMPORT = re.compile(r"^\s*(?:from|import)\s+(" + "|".join(re.escape(m) for m in AWS_MODULES) + r")\b", re.M)
 
 
