@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-04
 
-**Status**: Drafted, 2026-12-04; planned the same day ([plan.md](plan.md)); tasks ready the same day ([tasks.md](tasks.md), 22 tasks)
+**Status**: Drafted, 2026-12-04; planned the same day ([plan.md](plan.md)); tasks ready the same day ([tasks.md](tasks.md), 22 tasks); implemented the same day, `just test` 227 passed; its converge run appended T023-T025, done ([tasks.md](tasks.md), 25 tasks)
 
 **Input**: User description: "specify the installable rule in the Google Cloud and Okta repositories" (the operator, 2026-12-04, then "B": a specification in each family's own repository). The rule comes from cs-image-system's specification 015 and the operator's reminder of 2026-12-02 in that repository's `REMINDERS.md` ("After specification 015"): apply it wherever a family's code asks TestPyPI for a release just published, its CI, its release recipe and its take of the system, with the same `uv` resolve where cs-image-system's `index-knows` cannot be reached. The Google Cloud family's repository applies the same rule in its specification 001, written the same day. (This takes the number 002; the specification of names on a machine and Okta's ids, which cs-image-system's reminders called "the Okta repository's specification 002", becomes 003.)
 
@@ -127,7 +127,12 @@ but not yet installable.
   the same wait; it still never writes to Okta or OPA.
 - **The installer's own refusal** (a version that does not exist, a range
   that cannot be met): not a race; reported at once with the installer's
-  reason, not waited on.
+  reason, not waited on. *Amended 2026-12-04, at convergence (T024):* uv
+  words "no such version" and "a range no version meets" as it words
+  TestPyPI's lag ("No solution found"), so these are waited on to the
+  bound and then reported with the installer's reason, as cs-image-system's
+  `index-knows` does. Reported at once is only what is not the race: a
+  question uv will not parse, and wrong usage.
 - **Nothing here retries a push, a tag, an upload or a commit**: only
   installs and resolves are waited on.
 
@@ -150,6 +155,11 @@ but not yet installable.
   answer, having changed nothing.
 - **FR-004**: An installer's refusal that is not the race (no such
   version, an unmeetable range) MUST be reported at once, not waited on.
+  *Amended 2026-12-04, at convergence (T024):* uv cannot tell "no such
+  version" or an unmeetable range from TestPyPI's lag (it says "No solution
+  found" for each), so they are waited on to the bound and then reported
+  with the installer's reason; what MUST be reported at once, not waited
+  on, is a question uv will not parse and wrong usage (exit 3).
 - **FR-005**: The release recipe, after the tag's push, MUST wait until
   the plugin's package at the new version is installable, twice in a row,
   before saying the release is published; at its bound it MUST say the

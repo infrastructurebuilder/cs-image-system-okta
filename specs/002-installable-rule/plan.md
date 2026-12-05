@@ -56,12 +56,19 @@ places, the CI install, their tests, `docs/RELEASING.md` and the README
 
 ### Budget (Principle VII)
 
-| Measure | Today | Expected | Reason |
-| --- | --- | --- | --- |
-| Package source lines | unchanged | 0 | tooling only |
-| Tooling (`scripts/`) | 360 | +90 to +130 | the question and the wait (`scripts/installable`), the release's two waits |
-| Justfile | (its recipes) | +8 to +15 | `lock`, `published`, the waits before `lock-upgrade` and `init` |
-| Test lines | 4,909 | +120 to +200 | the question and the wait under a stand-in |
+| Measure | Today | Expected | Actual (2026-12-04, T016) | Reason |
+| --- | --- | --- | --- | --- |
+| Package source lines | unchanged | 0 | 0 | tooling only |
+| Tooling (`scripts/`) | 360 | +90 to +130 | +169 (529): `scripts/installable` 156, `scripts/release` +13 net | the question and the wait (`scripts/installable`), the release's two waits. **Over**: the script carries `--floors` (the root manifest's floors read with the standard library, about 20 lines, which the model has no need of), a four-exit command line with its refusals, and a docstring of 28 lines saying the exits; the question itself is the model's, about 45 lines |
+| Justfile | 89 lines | +8 to +15 | +31 (120) | `lock`, `published`, the waits before `lock-upgrade` and `init`. **Over**: about 15 of them are recipe lines (`published` is a bash recipe of 11, to say published or tagged-and-pushed); the rest are the comments saying why each recipe waits |
+| Test lines | 4,909 | +120 to +200 | +411 (5,320): `tests/tooling/test_installable.py`, 30 tests | the question and the wait under a stand-in. **Over**: the stand-in and six of uv's answers (about 50 lines), and beyond the question and the wait, the five recipes run through `just` with the stand-in (each waits first, and does not go on when the wait says no) and the release's real and dry forms |
+
+*After convergence (T023-T025, 2026-12-04)*: scripts +179 (539;
+`scripts/installable` 166, `--locked` +10), Justfile +45 (134: the `wait`
+variable, `_locked`, `lock-upgrade`'s second wait, and comments saying
+exactly what is waited on), test lines +480 (5,389; the test file 480
+lines, 34 tests). Each still over its range, for the reasons above and
+`--locked`'s tests.
 
 ## Decisions in this plan
 
@@ -75,6 +82,21 @@ places, the CI install, their tests, `docs/RELEASING.md` and the README
   `just published`, asked every 30 seconds (spec 015's).
 - **D4. No release** is named: the plugin's tooling only, nothing
   published changes; the next release uses it (SC-002).
+- **D5. Amended 2026-12-04, at convergence (T007, T023).** Every wait
+  asks its packages each alone (`--no-deps`): the floors of different
+  releases (0.1.13.dev1, 0.1.17.dev1) need not resolve together, and a
+  resolver's no from that would be waited on to the bound (T007).
+  `just init` waits for what it installs, not the floors: `scripts/installable
+  --locked` reads `uv.lock`'s packages whose source is TestPyPI, each as
+  `<name>==<locked version>`, never restated, and `init` waits on them
+  before `uv sync --locked`; `lock-upgrade` waits on the floors before its
+  `uv lock --upgrade` and on the new lock's versions before its sync (T023;
+  FR-001, US2's first scenario). The case is the floor move of 2026-12-04
+  (`93d2888`): the floors at 0.1.13.dev1, the lock at 0.1.17.dev1, listed
+  minutes before. Nothing waits for a release TestPyPI has not yet listed:
+  `lock-upgrade` may then keep the older one, as `full-test`'s high-end leg
+  reports, and `full-test`'s legs resolve afresh without a wait (SC-001 is
+  met for the lock and the install, not for those).
 
 ## Project Structure
 

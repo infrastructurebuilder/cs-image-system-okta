@@ -31,6 +31,14 @@ reported at once (FR-004). The markers that tell them apart are uv's own
 wordings, as cs-image-system's script reads them (its `NOT_YET`,
 `UNREACHABLE`).
 
+*Amended 2026-12-04, at convergence (T024):* "a conflict no index can
+cure" is not exit 3. uv words a version that does not exist, and a range no
+version meets, as it words TestPyPI's lag ("No solution found", exit 1), so
+they answer 1 and a wait asks again to its bound, then says the installer's
+reason, as cs-image-system's `index-knows` does. Exit 3 is a question uv
+will not parse (a requirement it cannot read, a flag it lacks) and wrong
+usage of the script.
+
 **Rationale**: one question, the installer's own, asked afresh; the
 family reads nothing from another repository (FR-002), so it carries its
 own copy of the question, about 60 lines.
