@@ -12,7 +12,7 @@ tests describe it.
 | Specification | Serves | Ends in | State |
 | --- | --- | --- | --- |
 | [001 A release is published with no token anywhere](001-trusted-publishing/spec.md) | operators; a plugin author, and whoever forks the repository | a pushed release tag publishing the plugin to TestPyPI, then PyPI, with no upload token stored or exported | complete 2026-11-22: 0.2.0 published by it to TestPyPI and PyPI, converged ([tasks](001-trusted-publishing/tasks.md)) |
-| [002 The plugin's commands wait until what was just published can be installed](002-installable-rule/spec.md) | the operator who releases; a plugin author whose CI runs on those pushes | the plugin's next floor move and release passing with no rerun, the release saying published only once its package installs | implemented 2026-12-04 ([tasks](002-installable-rule/tasks.md), 25): `just test` 227 passed; converged after its run's three tasks |
+| [002 The plugin's commands wait until what was just published can be installed](002-installable-rule/spec.md) | the operator who releases; a plugin author whose CI runs on those pushes | the plugin's next floor move and release passing with no rerun, the release saying published only once its package installs | complete 2026-12-05: merged (`95b294f`, and T029 `96435c8`), two converge runs and their tasks done, no release applies ([tasks](002-installable-rule/tasks.md), 29 of 29) |
 
 A specification's state is one of `written`, `planned`, `in progress`,
 `merged` and `complete`; it is `complete` only when the constitution's
