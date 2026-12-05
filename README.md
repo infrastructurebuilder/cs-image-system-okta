@@ -46,8 +46,20 @@ every target.
 just init          # once, idempotent: the environment exactly as uv.lock has it
 just test          # lint, the type check, the surface check, the plugin's own tests, the instance tests and the golden
 just full-test     # `test`, then both ends of the ranges and the standard-aws starter rendered, validated and dry-run
+just lock          # lock after a floor moves in pyproject.toml, once the floors can be installed
 just lock-upgrade  # move uv.lock to the newest releases the ranges allow, and sync to it
 ```
+
+TestPyPI lists a release minutes before it serves it, so these commands
+first wait, ten minutes at most, until what they ask for can be installed
+([scripts/installable](scripts/installable)): `just lock` waits for the
+floors of the system's names in [pyproject.toml](pyproject.toml), and
+`just lock-upgrade` for the newest release their ranges allow, before they
+lock; `just init`, and `just lock-upgrade` before it syncs, wait for every
+version `uv.lock` takes from TestPyPI. Versions long published cost one
+wait of thirty seconds. A release TestPyPI has not listed at all cannot be
+waited on, and `just lock-upgrade` then keeps the older one; `just full-test`'s legs resolve afresh
+without a wait ([docs/RELEASING.md](docs/RELEASING.md) says each wait).
 
 Everything of the system the plugin needs comes from the package index
 by range. The SDK comes as the plugin's own dependencies. The command line,
@@ -97,13 +109,16 @@ against the OPA team, run by hand, with the team's key pair as secrets.
 ```sh
 just release <part>                 # full-test, then a commit and the tag v<version>
 git push origin HEAD v<version>     # the tag's push publishes it
+just published <version>            # waits until the package can be installed from TestPyPI
 ```
 
 `<part>` is `major`, `minor`, `patch` or an explicit version. The release
 moves the plugin's number, refuses any version either index ever held for
 the plugin (every 0.1.x, released from cs-image-system-3, among them), runs
 `full-test`, builds, then commits and tags `v<version>`. `yes` as a third
-argument is the dry form: the plan, with nothing changed.
+argument is the dry form: the plan, with nothing changed. `just published`
+waits until what the tag's push published can be installed, so the system's
+next lock or take of the plugin needs no rerun.
 
 Pushing the tag publishes the release: the `Publish` workflow uploads it to
 TestPyPI (alone until 1.0: PyPI keeps its last versions), by trusted publishing, so no

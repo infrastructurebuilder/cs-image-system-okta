@@ -1,18 +1,52 @@
 # Releasing the Okta plugin
 
-A release of `cs-image-system-okta-opa-plugin` takes two commands and no
+A release of `cs-image-system-okta-opa-plugin` takes three commands and no
 secret:
 
 ```sh
 just release <part|version>         # full-test, then a commit and the tag v<version>
 git push origin HEAD v<version>     # the tag's push publishes it
+just published <version>            # waits until the package can be installed from TestPyPI
 ```
 
 The first runs on the operator's machine. It checks that the version is new
-on both indexes, runs `just full-test`, builds, commits if anything changed,
-and tags. The second hands the tag to GitHub, and the `Publish` workflow
-([.github/workflows/publish.yml](../.github/workflows/publish.yml)) uploads
-the build to TestPyPI.
+on both indexes, waits until the root manifest's floors on the system can be
+installed from TestPyPI, runs `just full-test`, builds, commits if anything
+changed, and tags. The second hands the tag to GitHub, and the `Publish`
+workflow ([.github/workflows/publish.yml](../.github/workflows/publish.yml))
+uploads the build to TestPyPI. The third waits, sixty minutes at most, until
+the package at the new version installs from TestPyPI twice in a row, and
+says so; the system's next lock or take of the plugin can follow at once.
+
+TestPyPI lists a release minutes before every one of its cache nodes serves
+it, so a command that asks for a release just published can fail and need a
+rerun by hand. [scripts/installable](../scripts/installable) asks `uv`
+itself, afresh and installing nothing, whether given versions can be
+installed, every thirty seconds until two yes answers in a row, each package
+asked alone. Exactly these are waited on:
+
+- **the floors**: the lower bounds of the system's names in `pyproject.toml`,
+  before `just lock` (after a floor moves) and the release's own `uv lock`,
+  ten minutes at most;
+- **the ranges**: the same requirements as written (for example
+  `cs-image-system-system>=0.1.13.dev1,<0.2`), so `uv` asks for the newest
+  each allows, before `just lock-upgrade` locks, ten minutes at most;
+- **the lock's TestPyPI versions**: every version `uv.lock` takes from
+  TestPyPI, before `just init` (which CI's jobs run) installs them, and
+  before `just lock-upgrade` syncs to its new lock, ten minutes at most;
+- **the release**: the plugin's package at the new version, by
+  `just published <version>`, sixty minutes at most.
+
+A wait changes nothing; at its bound it stops naming the package the
+installer named, or that TestPyPI did not answer. A version that does not
+exist looks to `uv` the same as one not yet served, so it is waited on to
+the bound too. Two things are not waited on. A release TestPyPI lists but
+does not yet serve is waited on before `just lock-upgrade` locks; one it
+has not listed at all cannot be, and the lock then keeps the older one,
+which `full-test`'s high-end leg reports. `full-test`'s
+legs (the low end, the high end) resolve afresh from the index without a
+wait, so the release cut minutes after the system's may still need its
+`full-test` run again. A push, a tag or an upload is never retried.
 
 **Until 1.0 every release goes to TestPyPI alone**, by the operator's
 standing decision (cs-image-system-3 specification 013): `just release`
@@ -182,7 +216,8 @@ To release a fork under a name of its own:
    owner, and turns the pending publisher into a normal one.
 4. **Create the `testpypi` and `pypi` environments** in your repository, as
    in step 3 above.
-5. **Release**: `just release <version>`, then push the tag.
+5. **Release**: `just release <version>`, then push the tag, then
+   `just published <version>`.
 
 If you would rather upload with a token than set up trusted publishing,
 export it as `UV_PUBLISH_TOKEN` (or `PYPI_TOKEN` / `TEST_PYPI_TOKEN`) when you

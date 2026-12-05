@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Mykel Alvis <mykelalvis@infrastructurebuilder.org>
+#
+# SPDX-License-Identifier: Apache-2.0
+"""Can what a release just published be installed from TestPyPI now? (specification 002)
+
+    uv run --no-sync python scripts/installable <requirement>...
+    uv run --no-sync python scripts/installable --wait <minutes> (<requirement>... | --floors | --ranges | --locked)
+    uv run --no-sync python scripts/installable (--floors | --ranges | --locked)
+
+The question is the installer's own: `uv pip install --dry-run`, asked afresh
+(no cache, a scratch target, nothing installed) with the release's index form
+(TestPyPI first, PyPI for the rest). Exit 0 installable; 1 not yet, with the
+reason uv gives (the resolver's no, or a file TestPyPI lists but does not yet
+serve); 2 TestPyPI did not answer; 3 uv refused the question (not the race:
+a requirement it cannot parse), never waited on. TestPyPI lists a release
+minutes before every cache node serves it, so whatever asks for a release just
+published waits on this first. The same question as cs-image-system's
+`scripts/index-knows --installable`, carried here, since nothing of this
+repository reads another's checkout.
+
+`--wait` asks every 30 seconds (INSTALLABLE_INTERVAL, a plain number of
+seconds, overrides) until two yes answers in a row, saying a line each time
+the reason changes; at the bound, exit 1 with the last reason; on a refusal,
+exit 3 at once. It changes nothing, so it never has anything to undo.
+
+`--floors` prints the root manifest's floors on the system's packages, each as
+`<name>==<floor>`; `--ranges`, the same requirements as written (uv asks for
+the newest each allows: what `uv lock --upgrade` will take); `--locked`,
+uv.lock's packages from TestPyPI, each as `<name>==<locked version>` (what
+`uv sync --locked` installs). With `--wait`, they are the requirements, each
+asked alone (`--no-deps`: the floors of different releases need not resolve
+together, and the lock's are its own).
+Stdlib only: `just init` asks it before anything is installed.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEX_FORM = ["--index-url", "https://test.pypi.org/simple/", "--extra-index-url", "https://pypi.org/simple/",
+              "--index-strategy", "unsafe-first-match"]
+# uv's own wordings: an index it could not reach; the resolver's no or a listed file not yet served (a 404)
+UNREACHABLE = ("error sending request", "Request failed after", "dns error", "tcp connect error", "Connection refused")
+NOT_YET = ("No solution found", "Failed to fetch", "404")
+SYSTEM = "cs-image-system-"
+NUMBER = r"\d+(\.\d+)?"
+_REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*([^;]*)")
+_FLOOR = re.compile(r"^(?:>=|==|~=)\s*([0-9][^,\s*]*)$")
+
+
+def _system_requirements(manifest: Path) -> list[tuple[str, str]]:
+    """The manifest's requirements on the system's packages: each name and its specifiers as written."""
+    doc = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    project = doc.get("project", {})
+    lists = [project.get("dependencies", []), *project.get("optional-dependencies", {}).values(),
+             *doc.get("dependency-groups", {}).values()]
+    found = [_REQUIREMENT.match(r) for each in lists for r in each if isinstance(r, str)]
+    return [(m.group(1).lower(), m.group(2).replace(" ", "")) for m in found
+            if m and m.group(1).lower().startswith(SYSTEM)]
+
+
+def floors(manifest: Path) -> list[str]:
+    """The requirements on the system's packages that have a lower bound, each as `<name>==<floor>`."""
+    out: list[str] = []
+    for name, specifiers in _system_requirements(manifest):
+        bounds = [m.group(1) for s in specifiers.split(",") if (m := _FLOOR.match(s))]
+        if bounds and f"{name}=={bounds[0]}" not in out:
+            out.append(f"{name}=={bounds[0]}")
+    return out
+
+
+def ranges(manifest: Path) -> list[str]:
+    """The requirements on the system's packages that have a range, as written (extras and markers aside)."""
+    out: list[str] = []
+    for name, specifiers in _system_requirements(manifest):
+        if specifiers and f"{name}{specifiers}" not in out:
+            out.append(f"{name}{specifiers}")
+    return out
+
+
+def locked(lock: Path) -> list[str]:
+    """The lock's packages whose source is TestPyPI, each as `<name>==<locked version>`."""
+    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+    return [f"{p['name']}=={p['version']}" for p in packages
+            if "test.pypi.org" in str(p.get("source", {}).get("registry", "")) and "version" in p]
+
+
+def ask(requirements: list[str], no_deps: bool = False) -> tuple[int, str]:
+    """One question, asked afresh: the answer (0, 1, 2, 3) and the installer's reason."""
+    with tempfile.TemporaryDirectory(prefix="installable-") as scratch:
+        cmd = ["uv", "pip", "install", "--dry-run", "--refresh", "--no-cache", "--color", "never",
+               "--python", sys.executable, "--target", scratch, *INDEX_FORM, *(["--no-deps"] if no_deps else []),
+               *requirements]
+        try:
+            done = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        except OSError as e:
+            return 3, f"cannot ask uv: {e}"
+    if done.returncode == 0:
+        return 0, ""
+    lines = [line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+    if any(mark in line for line in lines for mark in UNREACHABLE):
+        return 2, " / ".join(lines[-4:])
+    causes = [line.removeprefix("cause:").strip() for line in lines if line.startswith("cause:")]
+    reason = " / ".join(causes or lines[-3:])
+    if done.returncode != 1 and not any(mark in line for line in lines for mark in NOT_YET):
+        return 3, f"uv could not ask (exit {done.returncode}): {reason}"
+    return 1, reason
+
+
+def wait(minutes: float, requirements: list[str], no_deps: bool, interval: float) -> int:
+    """Asks every ``interval`` seconds until two yes answers in a row, within ``minutes``."""
+    wanted = " ".join(requirements)
+    print(f"installable: waiting up to {minutes:g} min, asking every {interval:g} s, until TestPyPI serves {wanted}"
+          " twice in a row", flush=True)
+    deadline = time.monotonic() + minutes * 60
+    yes, last = 0, ""
+    while True:
+        code, reason = ask(requirements, no_deps)
+        if code == 3:
+            print(f"installable: refused: {reason}", flush=True)
+            return 3
+        yes = yes + 1 if code == 0 else 0
+        if yes == 2:
+            print(f"installable: {wanted} installable, twice in a row", flush=True)
+            return 0
+        said = "" if code == 0 else (f"TestPyPI did not answer: {reason}" if code == 2 else f"not yet: {reason}")
+        if said and said != last:
+            print(f"installable: {said}", flush=True)
+            last = said
+        if time.monotonic() + interval > deadline:
+            print(f"installable: still not installable after {minutes:g} min, nothing changed; the last answer: "
+                  f"{last or 'installable once, not yet twice in a row'}", flush=True)
+            return 1
+        time.sleep(interval)
+
+
+def main(argv: list[str]) -> int:
+    usage = __doc__.strip().splitlines()[2:5]
+    args = argv[1:]
+    minutes = None
+    if args[:1] == ["--wait"]:
+        if len(args) < 2 or not re.fullmatch(NUMBER, args[1]):
+            print("installable: refused: --wait takes a number of minutes", *usage, sep="\n", file=sys.stderr)
+            return 3
+        minutes, args = float(args[1]), args[2:]
+    interval_text = os.environ.get("INSTALLABLE_INTERVAL", "30")
+    if not re.fullmatch(NUMBER, interval_text):
+        print(f"installable: refused: INSTALLABLE_INTERVAL={interval_text!r} is not a plain number of seconds",
+              file=sys.stderr)
+        return 3
+    sources = {"--floors": lambda: floors(ROOT / "pyproject.toml"), "--ranges": lambda: ranges(ROOT / "pyproject.toml"),
+               "--locked": lambda: locked(ROOT / "uv.lock")}
+    no_deps = len(args) == 1 and args[0] in sources
+    requirements = sources[args[0]]() if no_deps else args
+    if no_deps and minutes is None:
+        print("\n".join(requirements))
+        return 0
+    if not requirements or any(r.startswith("--") for r in requirements):
+        print("installable: refused: no requirement to ask about", *usage, sep="\n", file=sys.stderr)
+        return 3
+    if minutes is not None:
+        return wait(minutes, requirements, no_deps, float(interval_text))
+    code, reason = ask(requirements, no_deps)
+    if code == 1:
+        print(f"installable: not yet: {reason}")
+    elif code == 2:
+        print(f"installable: TestPyPI did not answer: {reason}", file=sys.stderr)
+    elif code == 3:
+        print(f"installable: refused: {reason}", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
