@@ -36,13 +36,14 @@ lock: _floors
 # moves, `just golden-regen` and read every rewritten file. It waits first until the
 # newest release each of the root manifest's ranges on the system allows can be installed
 # (a release listed but not yet served is waited on), and again, before it syncs, until
-# the versions the new lock takes from TestPyPI can be. A release TestPyPI has not listed
-# at all is not waited on: the lock then keeps the older one, which `full-test`'s
-# high-end leg reports
+# the versions the new lock takes from TestPyPI can be (at that bound it says uv.lock
+# was already rewritten: `git checkout -- uv.lock` puts it back). A release TestPyPI
+# has not listed at all is not waited on: the lock then keeps the older one, which
+# `full-test`'s high-end leg reports
 lock-upgrade:
 	{{wait}} --ranges
 	uv lock --upgrade
-	{{wait}} --locked
+	{{wait}} --wrote uv.lock --locked
 	uv sync --locked --all-extras
 
 # Wait, ten minutes at most, until the root manifest's floors on the system install from
