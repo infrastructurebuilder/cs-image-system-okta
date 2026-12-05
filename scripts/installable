@@ -5,7 +5,7 @@
 """Can what a release just published be installed from TestPyPI now? (specification 002)
 
     uv run --no-sync python scripts/installable <requirement>...
-    uv run --no-sync python scripts/installable --wait <minutes> (<requirement>... | --floors | --ranges | --locked)
+    uv run --no-sync python scripts/installable --wait <minutes> [--wrote <file>] (<requirement>... | --floors | --ranges | --locked)
     uv run --no-sync python scripts/installable (--floors | --ranges | --locked)
 
 The question is the installer's own: `uv pip install --dry-run`, asked afresh
@@ -22,7 +22,10 @@ repository reads another's checkout.
 `--wait` asks every 30 seconds (INSTALLABLE_INTERVAL, a plain number of
 seconds, overrides) until two yes answers in a row, saying a line each time
 the reason changes; at the bound, exit 1 with the last reason; on a refusal,
-exit 3 at once. It changes nothing, so it never has anything to undo.
+exit 3 at once. It changes nothing, so it never has anything to undo; a
+caller that has already changed a file (`lock-upgrade`'s new uv.lock) names it
+with `--wrote <file>`, never passed to uv, and the line at the bound says that
+file was already rewritten instead of that nothing changed.
 
 `--floors` prints the root manifest's floors on the system's packages, each as
 `<name>==<floor>`; `--ranges`, the same requirements as written (uv asks for
@@ -115,7 +118,7 @@ def ask(requirements: list[str], no_deps: bool = False) -> tuple[int, str]:
     return 1, reason
 
 
-def wait(minutes: float, requirements: list[str], no_deps: bool, interval: float) -> int:
+def wait(minutes: float, requirements: list[str], no_deps: bool, interval: float, wrote: str = "") -> int:
     """Asks every ``interval`` seconds until two yes answers in a row, within ``minutes``."""
     wanted = " ".join(requirements)
     print(f"installable: waiting up to {minutes:g} min, asking every {interval:g} s, until TestPyPI serves {wanted}"
@@ -136,7 +139,8 @@ def wait(minutes: float, requirements: list[str], no_deps: bool, interval: float
             print(f"installable: {said}", flush=True)
             last = said
         if time.monotonic() + interval > deadline:
-            print(f"installable: still not installable after {minutes:g} min, nothing changed; the last answer: "
+            changed = f"{wrote} was already rewritten, nothing else changed" if wrote else "nothing changed"
+            print(f"installable: still not installable after {minutes:g} min, {changed}; the last answer: "
                   f"{last or 'installable once, not yet twice in a row'}", flush=True)
             return 1
         time.sleep(interval)
@@ -151,6 +155,13 @@ def main(argv: list[str]) -> int:
             print("installable: refused: --wait takes a number of minutes", *usage, sep="\n", file=sys.stderr)
             return 3
         minutes, args = float(args[1]), args[2:]
+    wrote = ""
+    if args[:1] == ["--wrote"]:
+        if minutes is None or len(args) < 2 or args[1].startswith("--"):
+            print("installable: refused: --wrote names the file already changed, after --wait", *usage, sep="\n",
+                  file=sys.stderr)
+            return 3
+        wrote, args = args[1], args[2:]
     interval_text = os.environ.get("INSTALLABLE_INTERVAL", "30")
     if not re.fullmatch(NUMBER, interval_text):
         print(f"installable: refused: INSTALLABLE_INTERVAL={interval_text!r} is not a plain number of seconds",
@@ -167,7 +178,7 @@ def main(argv: list[str]) -> int:
         print("installable: refused: no requirement to ask about", *usage, sep="\n", file=sys.stderr)
         return 3
     if minutes is not None:
-        return wait(minutes, requirements, no_deps, float(interval_text))
+        return wait(minutes, requirements, no_deps, float(interval_text), wrote)
     code, reason = ask(requirements, no_deps)
     if code == 1:
         print(f"installable: not yet: {reason}")

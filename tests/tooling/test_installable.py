@@ -429,6 +429,52 @@ def test_lock_upgrade_does_not_sync_when_the_lock_is_not_yet_installable(tmp_pat
     assert not [argv for argv in _calls(log) if argv[:1] == ["sync"]]
 
 
+# -- a wait after something was already changed says so (T029) ---------------------------------------------------
+
+
+def test_the_bound_line_names_the_file_the_caller_already_wrote_and_uv_never_sees_it(tmp_path):
+    done, log = _ask(tmp_path, "--wait", "0", "--wrote", "uv.lock", f"{PLUGIN}==0.2.4", answers=[RESOLVER_NO])
+    assert done.returncode == 1
+    [argv] = _asks(log)
+    assert "--wrote" not in argv and "uv.lock" not in argv
+    assert "uv.lock" in done.stdout.splitlines()[-1]
+
+
+@pytest.mark.parametrize("args", [("--wait", "1", "--wrote"), ("--wait", "1", "--wrote", "uv.lock"),
+                                  ("--wait", "1", "--wrote", "--floors"), ("--wrote", "uv.lock", "x==1")])
+def test_wrote_without_a_file_or_a_requirement_or_a_wait_is_refused_and_asks_nothing(tmp_path, args):
+    done, log = _ask(tmp_path, *args)
+    assert done.returncode == 3
+    assert _asks(log) == []
+
+
+def _just_bounded(tmp_path: Path, recipe: str, answers: list[tuple[int, str]]) -> tuple[
+        subprocess.CompletedProcess[str], Path]:
+    """A recipe run with its waits' bound shortened to about a second (`just --set wait`)."""
+    just = shutil.which("just")
+    assert just
+    env, log = _stand_in(tmp_path, answers)
+    wait = "uv run --no-sync python scripts/installable --wait 0.02"
+    done = subprocess.run([just, "--justfile", str(REPO / "Justfile"), "--set", "wait", wait, recipe], env=env,
+                          capture_output=True, text=True, timeout=120)
+    return done, log
+
+
+def test_lock_upgrade_at_the_bound_after_its_lock_names_the_lock_it_rewrote(tmp_path):
+    done, log = _just_bounded(tmp_path, "lock-upgrade", answers=[YES, YES, RESOLVER_NO])
+    assert done.returncode != 0
+    assert [argv for argv in _calls(log) if argv[:2] == ["lock", "--upgrade"]]
+    assert not [argv for argv in _calls(log) if argv[:1] == ["sync"]]
+    assert "uv.lock" in done.stdout.splitlines()[-1]
+
+
+def test_init_at_the_bound_names_no_file(tmp_path):
+    done, log = _just_bounded(tmp_path, "init", answers=[RESOLVER_NO])
+    assert done.returncode != 0
+    assert not [argv for argv in _calls(log) if argv[:1] == ["sync"]]
+    assert "uv.lock" not in done.stdout.splitlines()[-1]
+
+
 # -- the release waits for the floors, and `just published` for what it published (US3) ---------------------------
 
 
