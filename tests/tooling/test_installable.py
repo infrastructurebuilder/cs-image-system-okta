@@ -291,11 +291,34 @@ def _just(tmp_path: Path, recipe: str, *args: str, answers: list[tuple[int, str]
     return done, log
 
 
+def test_the_ranges_are_the_requirements_on_the_system_as_written(tmp_path):
+    manifest = tmp_path / "pyproject.toml"
+    manifest.write_text(MANIFEST)
+    assert set(_script().ranges(manifest)) == {"cs-image-system-contract>=0.5,<0.6",
+                                               "cs-image-system-system>=0.1.11,<0.2",
+                                               "cs-image-system-packer-plugin>=0.1.13.dev1,<0.2",
+                                               "cs-image-system-capped<0.3", "cs-image-system-engine==0.1.13.dev1"}
+
+
+def test_the_ranges_printed_are_this_repositorys_root_manifests_and_ask_nothing(tmp_path):
+    done, log = _ask(tmp_path, "--ranges")
+    assert done.returncode == 0, done.stderr
+    assert _calls(log) == []
+    printed = done.stdout.split()
+    assert printed and set(printed) == _ranges()
+    text = (REPO / "pyproject.toml").read_text()
+    assert all(line.startswith("cs-image-system-") and line.split(">=")[0] in text for line in printed)
+
+
+def _ranges() -> set[str]:
+    return set(_script().ranges(REPO / "pyproject.toml"))
+
+
 def _floors() -> set[str]:
     return set(_script().floors(REPO / "pyproject.toml"))
 
 
-@pytest.mark.parametrize(("recipe", "then"), [("lock", ["lock"]), ("lock-upgrade", ["lock", "--upgrade"])])
+@pytest.mark.parametrize(("recipe", "then"), [("lock", ["lock"])])
 def test_a_lock_waits_for_the_floors_then_locks(tmp_path, recipe, then):
     done, log = _just(tmp_path, recipe, answers=[YES, YES, YES, YES])
     assert done.returncode == 0, done.stdout + done.stderr
@@ -387,7 +410,7 @@ def test_init_installs_nothing_when_the_wait_says_no(tmp_path):
     assert not [argv for argv in _calls(log) if argv[:1] == ["sync"]]
 
 
-def test_lock_upgrade_waits_for_the_floors_then_locks_then_waits_for_the_lock_then_syncs(tmp_path):
+def test_lock_upgrade_waits_for_the_ranges_then_locks_then_waits_for_the_lock_then_syncs(tmp_path):
     done, log = _just(tmp_path, "lock-upgrade", answers=[YES, YES, YES, YES])
     assert done.returncode == 0, done.stdout + done.stderr
     calls = [argv for argv in _calls(log) if argv[:1] != ["run"]]
@@ -395,7 +418,7 @@ def test_lock_upgrade_waits_for_the_floors_then_locks_then_waits_for_the_lock_th
     [lock] = [i for i, argv in enumerate(calls) if argv[:2] == ["lock", "--upgrade"]]
     [sync] = [i for i, argv in enumerate(calls) if argv[:1] == ["sync"]]
     before, after = [i for i in asks if i < lock], [i for i in asks if lock < i < sync]
-    assert len(before) == 2 and all(_floors() <= set(calls[i]) for i in before)
+    assert len(before) == 2 and all("--no-deps" in calls[i] and _ranges() <= set(calls[i]) for i in before)
     assert len(after) == 2 and all(_locked() <= set(calls[i]) for i in after)
 
 

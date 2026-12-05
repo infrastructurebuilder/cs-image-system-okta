@@ -64,6 +64,14 @@ exit 3 at once on a refusal. Nothing it waits on has changed anything.
 - **CI's install** (`just init`): the same floors, ten minutes, before
   `uv sync --locked`. Locally the answer is yes at once, so the wait
   costs one ask and the second ask's 30 seconds; see D2.
+*Amended 2026-12-04, at convergence (T023, T026, T028):* `just init`
+waits on `uv.lock`'s TestPyPI versions (`--locked`, each
+`<name>==<locked version>`), what it installs, not the floors; a local
+run costs one interval (32.0 s measured). `just lock-upgrade` waits on the
+manifest's ranges as written (`--ranges`) before it locks, and on the new
+lock's versions before it syncs. Every wait asks each package alone
+(`--no-deps`).
+
 - **The release** (`scripts/release`): the floors before its `uv lock`,
   ten minutes; then, as before, it tags. Its last line names the new
   recipe the operator runs after the push.

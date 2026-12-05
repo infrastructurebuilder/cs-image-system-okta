@@ -5,8 +5,8 @@
 """Can what a release just published be installed from TestPyPI now? (specification 002)
 
     uv run --no-sync python scripts/installable <requirement>...
-    uv run --no-sync python scripts/installable --wait <minutes> (<requirement>... | --floors | --locked)
-    uv run --no-sync python scripts/installable (--floors | --locked)
+    uv run --no-sync python scripts/installable --wait <minutes> (<requirement>... | --floors | --ranges | --locked)
+    uv run --no-sync python scripts/installable (--floors | --ranges | --locked)
 
 The question is the installer's own: `uv pip install --dry-run`, asked afresh
 (no cache, a scratch target, nothing installed) with the release's index form
@@ -25,10 +25,12 @@ the reason changes; at the bound, exit 1 with the last reason; on a refusal,
 exit 3 at once. It changes nothing, so it never has anything to undo.
 
 `--floors` prints the root manifest's floors on the system's packages, each as
-`<name>==<floor>`; `--locked`, uv.lock's packages from TestPyPI, each as
-`<name>==<locked version>` (what `uv sync --locked` installs). With `--wait`,
-they are the requirements, each asked alone (`--no-deps`: the floors of
-different releases need not resolve together, and the lock's are its own).
+`<name>==<floor>`; `--ranges`, the same requirements as written (uv asks for
+the newest each allows: what `uv lock --upgrade` will take); `--locked`,
+uv.lock's packages from TestPyPI, each as `<name>==<locked version>` (what
+`uv sync --locked` installs). With `--wait`, they are the requirements, each
+asked alone (`--no-deps`: the floors of different releases need not resolve
+together, and the lock's are its own).
 Stdlib only: `just init` asks it before anything is installed.
 """
 from __future__ import annotations
@@ -54,20 +56,33 @@ _REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s
 _FLOOR = re.compile(r"^(?:>=|==|~=)\s*([0-9][^,\s*]*)$")
 
 
-def floors(manifest: Path) -> list[str]:
-    """The manifest's requirements on the system's packages that have a lower bound, each as `<name>==<floor>`."""
+def _system_requirements(manifest: Path) -> list[tuple[str, str]]:
+    """The manifest's requirements on the system's packages: each name and its specifiers as written."""
     doc = tomllib.loads(manifest.read_text(encoding="utf-8"))
     project = doc.get("project", {})
     lists = [project.get("dependencies", []), *project.get("optional-dependencies", {}).values(),
              *doc.get("dependency-groups", {}).values()]
+    found = [_REQUIREMENT.match(r) for each in lists for r in each if isinstance(r, str)]
+    return [(m.group(1).lower(), m.group(2).replace(" ", "")) for m in found
+            if m and m.group(1).lower().startswith(SYSTEM)]
+
+
+def floors(manifest: Path) -> list[str]:
+    """The requirements on the system's packages that have a lower bound, each as `<name>==<floor>`."""
     out: list[str] = []
-    for requirement in (r for each in lists for r in each if isinstance(r, str)):
-        found = _REQUIREMENT.match(requirement)
-        if not found or not found.group(1).lower().startswith(SYSTEM):
-            continue
-        bounds = [m.group(1) for s in found.group(2).split(",") if (m := _FLOOR.match(s.strip()))]
-        if bounds and f"{found.group(1).lower()}=={bounds[0]}" not in out:
-            out.append(f"{found.group(1).lower()}=={bounds[0]}")
+    for name, specifiers in _system_requirements(manifest):
+        bounds = [m.group(1) for s in specifiers.split(",") if (m := _FLOOR.match(s))]
+        if bounds and f"{name}=={bounds[0]}" not in out:
+            out.append(f"{name}=={bounds[0]}")
+    return out
+
+
+def ranges(manifest: Path) -> list[str]:
+    """The requirements on the system's packages that have a range, as written (extras and markers aside)."""
+    out: list[str] = []
+    for name, specifiers in _system_requirements(manifest):
+        if specifiers and f"{name}{specifiers}" not in out:
+            out.append(f"{name}{specifiers}")
     return out
 
 
@@ -141,9 +156,10 @@ def main(argv: list[str]) -> int:
         print(f"installable: refused: INSTALLABLE_INTERVAL={interval_text!r} is not a plain number of seconds",
               file=sys.stderr)
         return 3
-    no_deps = args in (["--floors"], ["--locked"])
-    requirements = (floors(ROOT / "pyproject.toml") if args == ["--floors"] else
-                    locked(ROOT / "uv.lock") if args == ["--locked"] else args)
+    sources = {"--floors": lambda: floors(ROOT / "pyproject.toml"), "--ranges": lambda: ranges(ROOT / "pyproject.toml"),
+               "--locked": lambda: locked(ROOT / "uv.lock")}
+    no_deps = len(args) == 1 and args[0] in sources
+    requirements = sources[args[0]]() if no_deps else args
     if no_deps and minutes is None:
         print("\n".join(requirements))
         return 0

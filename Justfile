@@ -33,12 +33,14 @@ lock: _floors
 # system's `.dev` line, every third-party name) and sync to it. `just test` is only
 # as new as the lock; `full-test`'s high-end leg says when the lock is behind. Run it
 # then, or at each release of the SDK or the system, then `just test`; if the golden
-# moves, `just golden-regen` and read every rewritten file. It waits first, as `lock`
-# does, until the floors can be installed, and again, before it syncs, until the versions
-# the new lock takes from TestPyPI can be. Nothing makes the lock wait for a release
-# TestPyPI has not listed yet: a newest release listed late leaves the lock on the older
-# one, which `full-test`'s high-end leg reports
-lock-upgrade: _floors
+# moves, `just golden-regen` and read every rewritten file. It waits first until the
+# newest release each of the root manifest's ranges on the system allows can be installed
+# (a release listed but not yet served is waited on), and again, before it syncs, until
+# the versions the new lock takes from TestPyPI can be. A release TestPyPI has not listed
+# at all is not waited on: the lock then keeps the older one, which `full-test`'s
+# high-end leg reports
+lock-upgrade:
+	{{wait}} --ranges
 	uv lock --upgrade
 	{{wait}} --locked
 	uv sync --locked --all-extras

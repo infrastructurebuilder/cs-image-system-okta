@@ -26,8 +26,11 @@ installed, every thirty seconds until two yes answers in a row, each package
 asked alone. Exactly these are waited on:
 
 - **the floors**: the lower bounds of the system's names in `pyproject.toml`,
-  before `just lock` (after a floor moves), `just lock-upgrade` and the
-  release's own `uv lock`, ten minutes at most;
+  before `just lock` (after a floor moves) and the release's own `uv lock`,
+  ten minutes at most;
+- **the ranges**: the same requirements as written (for example
+  `cs-image-system-system>=0.1.13.dev1,<0.2`), so `uv` asks for the newest
+  each allows, before `just lock-upgrade` locks, ten minutes at most;
 - **the lock's TestPyPI versions**: every version `uv.lock` takes from
   TestPyPI, before `just init` (which CI's jobs run) installs them, and
   before `just lock-upgrade` syncs to its new lock, ten minutes at most;
@@ -37,9 +40,10 @@ asked alone. Exactly these are waited on:
 A wait changes nothing; at its bound it stops naming the package the
 installer named, or that TestPyPI did not answer. A version that does not
 exist looks to `uv` the same as one not yet served, so it is waited on to
-the bound too. Two things are not waited on. `just lock-upgrade` cannot
-wait for a release TestPyPI has not yet listed: it then keeps the older
-one, and `full-test`'s high-end leg says the lock is behind. `full-test`'s
+the bound too. Two things are not waited on. A release TestPyPI lists but
+does not yet serve is waited on before `just lock-upgrade` locks; one it
+has not listed at all cannot be, and the lock then keeps the older one,
+which `full-test`'s high-end leg reports. `full-test`'s
 legs (the low end, the high end) resolve afresh from the index without a
 wait, so the release cut minutes after the system's may still need its
 `full-test` run again. A push, a tag or an upload is never retried.

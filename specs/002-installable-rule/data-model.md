@@ -7,6 +7,13 @@
 (`cs-image-system-*`), each as `<name>==<floor>`; the release's package is
 `cs-image-system-okta-opa-plugin==<version>`.
 
+*Amended 2026-12-04, at convergence (T023, T026, T028):* also the lock's
+versions, read from `uv.lock`'s packages whose source is TestPyPI, each as
+`<name>==<locked version>` (what `just init` waits on), and the manifest's
+ranges on the system as written, `<name><specifiers>` (what
+`just lock-upgrade` waits on before it locks). The floors, the lock's
+versions and the ranges are each asked alone (`--no-deps`).
+
 ## An answer
 
 One of: installable (0), not yet (1), TestPyPI silent (2), refused (3)

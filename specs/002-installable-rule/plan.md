@@ -17,6 +17,13 @@ manifest's floors on the system; a new `just published <version>` waits,
 after the tag's push, until the plugin's package at the version
 can be installed (R4).
 
+*Amended 2026-12-04, at convergence (T023, T026, T028):* `just lock` and
+the release's lock wait for the floors; `just lock-upgrade` waits for the
+manifest's ranges as written (`--ranges`, the newest each allows) before
+it locks, and for the new lock's TestPyPI versions before it syncs;
+`just init` waits for the lock's TestPyPI versions (`--locked`), not the
+floors (D2, D5).
+
 ## Technical Context
 
 **Language/Version**: Python 3.13 (the scripts); the Justfile (bash)
@@ -69,6 +76,10 @@ variable, `_locked`, `lock-upgrade`'s second wait, and comments saying
 exactly what is waited on), test lines +480 (5,389; the test file 480
 lines, 34 tests). Each still over its range, for the reasons above and
 `--locked`'s tests.
+*After the second convergence (T026, 2026-12-04)*: scripts +195 (555;
+`scripts/installable` 182, `--ranges` and the requirements read once for
+both it and `--floors`), Justfile +47 (136), test lines +503 (5,412; 35
+tests). Still over, for the same reasons.
 
 ## Decisions in this plan
 
@@ -78,6 +89,9 @@ lines, 34 tests). Each still over its range, for the reasons above and
   checkout; locally the floors are long published, so the wait answers
   at once and costs one interval (30 seconds) for its second answer.
   **Alternative**: a CI-only recipe, keeping local `init` as it is.
+  *Amended 2026-12-04 (T023, T028):* `init` waits on the lock's TestPyPI
+  versions (`--locked`), what it installs, not the floors; a local run
+  still costs one interval: `just init` took 32.0 s, measured.
 - **D3. Bounds**: 10 minutes for locks and the install, 60 for
   `just published`, asked every 30 seconds (spec 015's).
 - **D4. No release** is named: the plugin's tooling only, nothing
@@ -89,14 +103,19 @@ lines, 34 tests). Each still over its range, for the reasons above and
   `just init` waits for what it installs, not the floors: `scripts/installable
   --locked` reads `uv.lock`'s packages whose source is TestPyPI, each as
   `<name>==<locked version>`, never restated, and `init` waits on them
-  before `uv sync --locked`; `lock-upgrade` waits on the floors before its
-  `uv lock --upgrade` and on the new lock's versions before its sync (T023;
-  FR-001, US2's first scenario). The case is the floor move of 2026-12-04
-  (`93d2888`): the floors at 0.1.13.dev1, the lock at 0.1.17.dev1, listed
-  minutes before. Nothing waits for a release TestPyPI has not yet listed:
-  `lock-upgrade` may then keep the older one, as `full-test`'s high-end leg
-  reports, and `full-test`'s legs resolve afresh without a wait (SC-001 is
-  met for the lock and the install, not for those).
+  before `uv sync --locked`; `lock-upgrade` waits on the new lock's
+  versions before its sync (T023; FR-001, US2's first scenario). The case
+  is the floor move of 2026-12-04 (`93d2888`): the floors at 0.1.13.dev1,
+  the lock at 0.1.17.dev1, listed minutes before. *Corrected 2026-12-04, at
+  the second convergence (T026):* before its `uv lock --upgrade`,
+  `lock-upgrade` waits not on the floors but on the root manifest's ranges
+  on the system as written (`--ranges`, for example
+  `cs-image-system-system>=0.1.13.dev1,<0.2`, each alone), so uv asks for
+  the newest each range allows, and a release TestPyPI lists but does not
+  yet serve is waited on. Only a release TestPyPI has not listed at all is
+  not waited on: `lock-upgrade` then keeps the older one, as `full-test`'s
+  high-end leg reports. `full-test`'s legs resolve afresh without a wait
+  (SC-001 is met for the locks and the install, not for those).
 
 ## Project Structure
 

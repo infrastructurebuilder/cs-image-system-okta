@@ -52,13 +52,13 @@ just lock-upgrade  # move uv.lock to the newest releases the ranges allow, and s
 
 TestPyPI lists a release minutes before it serves it, so these commands
 first wait, ten minutes at most, until what they ask for can be installed
-([scripts/installable](scripts/installable)): `just lock` and
-`just lock-upgrade` wait for the floors of the system's names in
-[pyproject.toml](pyproject.toml) before they lock; `just init`, and
-`just lock-upgrade` before it syncs, wait for every version `uv.lock` takes
-from TestPyPI. Versions long published cost one wait of thirty seconds.
-`just lock-upgrade` cannot wait for a release TestPyPI has not yet listed,
-and then keeps the older one; `just full-test`'s legs resolve afresh
+([scripts/installable](scripts/installable)): `just lock` waits for the
+floors of the system's names in [pyproject.toml](pyproject.toml), and
+`just lock-upgrade` for the newest release their ranges allow, before they
+lock; `just init`, and `just lock-upgrade` before it syncs, wait for every
+version `uv.lock` takes from TestPyPI. Versions long published cost one
+wait of thirty seconds. A release TestPyPI has not listed at all cannot be
+waited on, and `just lock-upgrade` then keeps the older one; `just full-test`'s legs resolve afresh
 without a wait ([docs/RELEASING.md](docs/RELEASING.md) says each wait).
 
 Everything of the system the plugin needs comes from the package index
