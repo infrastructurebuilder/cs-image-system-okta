@@ -491,7 +491,7 @@ wheels = [
 
 [[package]]
 name = "cs-image-system-aws-runtime-plugin"
-version = "0.1.17.dev1"
+version = "0.1.18.dev1"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "boto3" },
@@ -501,10 +501,11 @@ dependencies = [
     { name = "cs-image-system-hashicorp-utils" },
     { name = "pydantic" },
     { name = "python-hcl2" },
+    { name = "pyyaml" },
 ]
-sdist = { url = "https://test-files.pythonhosted.org/packages/ba/f0/146898c86d7f9636a2ee4d28532bf7b0a99cc37b1758d42bb7b51f5dd82b/cs_image_system_aws_runtime_plugin-0.1.17.dev1.tar.gz", hash = "sha256:8ec6d65a9a25833abc6b44f074f548d16c37891d8bfbd8f462a14f59421cce2b", size = 98339, upload-time = "2026-12-04T16:20:20.299Z" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/bb/0d/824d579f4590da4c3ac40450c4521da9a5a47b0c1ab25203042e4c71aead/cs_image_system_aws_runtime_plugin-0.1.18.dev1.tar.gz", hash = "sha256:f52ebdd768d841f763142b8abf1dadb9fda8f6e26de1d136bb42674ccb458c96", size = 103027, upload-time = "2026-12-06T00:49:17.102Z" }
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/ff/38/a95940c840c548b57cb599a945f8a74db277816d2d5c7857942a6dc2bfb6/cs_image_system_aws_runtime_plugin-0.1.17.dev1-py3-none-any.whl", hash = "sha256:428f32cd75b16ded7fdf83a4025af218ac73d204f03e383de6e42d724142905b", size = 87054, upload-time = "2026-12-04T16:20:19.1Z" },
+    { url = "https://test-files.pythonhosted.org/packages/fd/28/aaf6e8703c47f8b87ddcc12fea67f40d37ec28c1a897941f970e09af65dc/cs_image_system_aws_runtime_plugin-0.1.18.dev1-py3-none-any.whl", hash = "sha256:8b653de48098e0fac8514533774162b7f439df9ddfc9267e79560cdf09a850e9", size = 90394, upload-time = "2026-12-06T00:49:15.496Z" },
 ]
 
 [[package]]
@@ -523,7 +524,7 @@ wheels = [
 
 [[package]]
 name = "cs-image-system-aws-tofu-ebs-instance-plugin"
-version = "0.1.17.dev1"
+version = "0.1.18.dev1"
 source = { registry = "https://test.pypi.org/simple/" }
 dependencies = [
     { name = "cs-image-system-aws-runtime-plugin" },
@@ -533,9 +534,9 @@ dependencies = [
     { name = "cs-image-system-tofu-roots" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://test-files.pythonhosted.org/packages/c6/aa/af26e8919ab0fe605509ed829b133babcae1b268251c93ec2ec187e9ff9d/cs_image_system_aws_tofu_ebs_instance_plugin-0.1.17.dev1.tar.gz", hash = "sha256:474733648f58e0560f6348ec0e2ce1d73574cb0e61b0c0f14f340e0a8f259592", size = 88153, upload-time = "2026-12-04T16:18:15.597Z" }
+sdist = { url = "https://test-files.pythonhosted.org/packages/d4/11/450bab4e13b521572ae82feeb9a32798367a499d77a5d1612db05d933a66/cs_image_system_aws_tofu_ebs_instance_plugin-0.1.18.dev1.tar.gz", hash = "sha256:ef381537ce063b43dfe6910b4e9cfa355fb557c15170383b651f00a864565204", size = 88863, upload-time = "2026-12-06T00:49:38.59Z" }
 wheels = [
-    { url = "https://test-files.pythonhosted.org/packages/d0/61/a0fa7999ffac7e678915c4932125b7ee219e1b156b6f74b2d4704cdc464a/cs_image_system_aws_tofu_ebs_instance_plugin-0.1.17.dev1-py3-none-any.whl", hash = "sha256:048270ed004c4737eedfed59741a17c6b67141bb5b06316e36258a4908398133", size = 55299, upload-time = "2026-12-04T16:18:12.802Z" },
+    { url = "https://test-files.pythonhosted.org/packages/5e/0c/6f976ef9ab9442f5c58a8ba36a9c998c698ea787dfcde82ad885eb56b25c/cs_image_system_aws_tofu_ebs_instance_plugin-0.1.18.dev1-py3-none-any.whl", hash = "sha256:d577608a48e32f5048c553c56f0dd975947a904b9e283236d721f8697b8a9945", size = 55347, upload-time = "2026-12-06T00:49:37.436Z" },
 ]
 
 [[package]]
@@ -726,7 +727,7 @@ dev = [
 ]
 index-pins = [{ name = "cs-image-system-engine", specifier = ">=0.1.13.dev1,<0.2", index = "https://test.pypi.org/simple/" }]
 instance = [
-    { name = "cs-image-system-aws-runtime-plugin", specifier = ">=0.1.13.dev1,<0.3", index = "https://test.pypi.org/simple/" },
+    { name = "cs-image-system-aws-runtime-plugin", specifier = ">=0.1.18.dev1,<0.3", index = "https://test.pypi.org/simple/" },
     { name = "cs-image-system-aws-state-plugin", specifier = ">=0.1.17.dev1,<0.3", index = "https://test.pypi.org/simple/" },
     { name = "cs-image-system-aws-tofu-ebs-instance-plugin", specifier = ">=0.1.17.dev1,<0.3", index = "https://test.pypi.org/simple/" },
 ]

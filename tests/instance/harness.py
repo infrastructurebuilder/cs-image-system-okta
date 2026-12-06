@@ -6,8 +6,8 @@
 suite's own fixture (``tests/instance/fixture``), through the published test
 kit (``cs_image_system.system.testing``), with the plugin's own stubs
 (``cs_image_system.okta_opa_plugin.testing``), the AWS stubs its machines run
-on (``aws_stubs``) and the Terraform roots library's standing in for the
-outside world.
+on (the AWS family's own, ``cs_image_system.aws_runtime.testing``) and the
+Terraform roots library's standing in for the outside world.
 
 It keeps the names the tests used in cs-image-system-3's shared harness, from
 which they moved (spec 008), so each test reads as it did there:
@@ -22,9 +22,8 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-import aws_stubs
-from aws_stubs import VENDOR_AMI, VPCS, record_network_facts
-
+from cs_image_system.aws_runtime import testing as aws_testing
+from cs_image_system.aws_runtime.testing import VENDOR_AMI, VPCS, record_runtime_facts
 from cs_image_system.hashicorp_utils.testing import BareRun, bare_run
 from cs_image_system.okta_opa_plugin import testing as okta_testing
 from cs_image_system.system import testing as kit
@@ -71,7 +70,7 @@ __all__ = [
     "passing_session",
     "plain",
     "private_plugin_cache",
-    "record_network_facts",
+    "record_runtime_facts",
     "stub_environment",
     "tree",
 ]
@@ -88,7 +87,7 @@ def copy_config(tmp_path: Path, name: str = "config") -> Path:
     runtimes non-ephemeral (the kit's copy), with the network facts record an
     offline load adopts."""
     dst = kit.copy_fixture(FIXTURE_CONFIG, tmp_path, name)
-    record_network_facts(dst)
+    record_runtime_facts(dst, FIXED_CHECKED_AT)
     return dst
 
 
@@ -109,7 +108,7 @@ def stub_environment(monkeypatch) -> list[str]:
     retirements: list[tuple[str, str]] = []
     journal = kit.stub_core(monkeypatch, FIXTURE_CONFIG / kit.IDENTITY_FILE, stubs=(
         lambda mp: okta_testing.credentials(mp, (FIXTURE_TEAM,)),
-        lambda mp: aws_stubs.stub(mp, retags),
+        lambda mp: aws_testing.stub(mp, retags),
         roots_testing.stub,
         lambda mp: okta_testing.stub(mp, retirements),
     ))

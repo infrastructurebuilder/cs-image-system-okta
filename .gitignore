@@ -21,6 +21,8 @@ YAML_DUMP.yaml
 .obsidian
 .tofu-plugin-cache/
 _uncommitted/
+# the agents' git worktrees (`git worktree add .claude/worktrees/<name>`): checkouts, never content
+.claude/worktrees/
 target/
 # never publishable, whatever the root (stage 35 refuses them; stage 40's publish-tree checks the policy)
 tfplan
