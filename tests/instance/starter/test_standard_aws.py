@@ -20,8 +20,9 @@ import subprocess
 from pathlib import Path
 
 import yaml
-from harness import drive_lifecycles, load_context, record_network_facts, stub_environment
+from harness import FIXED_CHECKED_AT, drive_lifecycles, load_context, record_runtime_facts, stub_environment
 
+from cs_image_system.aws_runtime.testing import stub_declared_networks
 from cs_image_system.contract.names import super_safe_name
 from cs_image_system.engine.commands.run_lifecycles import validate_only
 
@@ -47,22 +48,13 @@ def _builders(root: Path, key: str) -> list[dict]:
 def _stub_the_trees_own_world(monkeypatch, root: Path) -> None:
     """AWS discovery answered from the tree's own networks, the vendor image
     queries answered, and dummy credentials for every Okta team it names."""
-    from cs_image_system.aws_runtime import aws_utils
-
-    class _AnySecurityGroups(dict):
-        def __contains__(self, key: object) -> bool:
-            return True
-
-    vpcs = {"default"} | {str((r.get("networking") or {}).get("network") or "default")
-                          for r in _builders(root, "runtime_builders") if r.get("type") == "aws"}
-    monkeypatch.setattr(aws_utils, "get_vpc_map_and_default_vpc_id",
-                        lambda session_config: ({v: {"subnets": []} for v in vpcs}, "default", _AnySecurityGroups()))
+    stub_declared_networks(monkeypatch, _builders(root, "runtime_builders"))
     for b in _builders(root, "group_builders") + _builders(root, "user_builders"):
         if b.get("team"):
             team = super_safe_name(str(b["team"]))
             monkeypatch.setenv(f"TF_VAR_{team}_key", "dummy")
             monkeypatch.setenv(f"TF_VAR_{team}_secret", "dummy")
-    record_network_facts(root)
+    record_runtime_facts(root, FIXED_CHECKED_AT)
 
 
 def test_the_standard_aws_starter_validates_and_dry_runs_every_lifecycle(tmp_path, monkeypatch):

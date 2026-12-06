@@ -16,10 +16,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-import aws_stubs
 import pytest
 from harness import FIXTURE_CONFIG, FIXTURE_TEAM, FixtureRun, copy_config
 
+from cs_image_system.aws_runtime import testing as aws_testing
 from cs_image_system.okta_opa_plugin import testing as okta_testing
 from cs_image_system.system.testing import isolation
 from cs_image_system.tofu_roots import testing as roots_testing
@@ -32,7 +32,7 @@ FIXTURE = FIXTURE_CONFIG
 GOLDEN = INSTANCE / "golden"
 
 #: the stubs a run installs, in order (the harness's ``stub_environment`` binds their arguments)
-STUBS = (aws_stubs.stub, okta_testing.credentials, okta_testing.stub, roots_testing.stub)
+STUBS = (aws_testing.stub, okta_testing.credentials, okta_testing.stub, roots_testing.stub)
 __all__ = ["FIXTURE", "FIXTURE_TEAM", "GOLDEN", "STUBS"]
 
 

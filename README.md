@@ -95,9 +95,11 @@ instance suite declares a cloud for its machines to run on. Today that is
 the AWS family, installed from the index by the workspace's `instance`
 dependency group, and nowhere else: the plugin itself never depends on it,
 and [tests/test_aws_only_in_instance.py](tests/test_aws_only_in_instance.py)
-holds it there. The cloud may change. The AWS stubs in
-[tests/instance/aws_stubs.py](tests/instance/aws_stubs.py) are temporary
-and will be replaced by the AWS family's own once it publishes them.
+holds it there. The cloud may change. The AWS stubs are the AWS family's
+own, published with its runtime package as
+`cs_image_system.aws_runtime.testing` (from 0.1.18.dev1); the family is
+moving to its own repository,
+[infrastructurebuilder/cs-image-system-aws](https://github.com/infrastructurebuilder/cs-image-system-aws).
 
 Nothing in these tests reaches Okta, OPA or AWS. The Okta credentials a
 load checks for are dummies, since a load only reads that they are set.
