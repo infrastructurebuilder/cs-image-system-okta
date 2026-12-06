@@ -14,7 +14,7 @@
 # range: the contract, the kit and the Terraform libraries (the plugin's
 # dependencies), and the command line with its test kit and the core plugins
 # the instance suite's fixture declares (the dev group below). The instance
-# suite (tests/instance) launches its machines on the AWS family (moving to its own
+# suite (tests/instance) launches its machines on the AWS family (released from its own
 # repository, infrastructurebuilder/cs-image-system-aws), which only the `instance` group
 # names, and runs them on that family's own published stubs (spec 008, FR-004;
 # cs-image-system-3 specification 007, research R15). Nothing here names a path into
@@ -52,7 +52,7 @@ dev = [
     "bump-my-version>=1.2",
 ]
 # the one place the AWS family is named: the instance suite's machines run on it
-# (it may change; tests/test_aws_only_in_instance.py holds it here). The family is moving to its
+# (it may change; tests/test_aws_only_in_instance.py holds it here). The family lives in its
 # own repository, infrastructurebuilder/cs-image-system-aws, which releases it from 0.2.0 (its
 # 0.1.x were released with the system); the ranges reach `<0.3` to take that line. The runtime's
 # floor is 0.1.18.dev1, the first release that publishes the family's stubs

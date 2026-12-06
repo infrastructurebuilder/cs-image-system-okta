@@ -97,8 +97,8 @@ dependency group, and nowhere else: the plugin itself never depends on it,
 and [tests/test_aws_only_in_instance.py](tests/test_aws_only_in_instance.py)
 holds it there. The cloud may change. The AWS stubs are the AWS family's
 own, published with its runtime package as
-`cs_image_system.aws_runtime.testing` (from 0.1.18.dev1); the family is
-moving to its own repository,
+`cs_image_system.aws_runtime.testing` (from 0.1.18.dev1); the family
+lives in its own repository,
 [infrastructurebuilder/cs-image-system-aws](https://github.com/infrastructurebuilder/cs-image-system-aws).
 
 Nothing in these tests reaches Okta, OPA or AWS. The Okta credentials a
